@@ -16,7 +16,7 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
       </div>
       <div className="flex items-baseline justify-between gap-2 pt-2 text-micro">
         <span>{formatPrice(p.price)}</span>
-        {soldOut && <span className="text-black/50">нет в наличии</span>}
+        {soldOut && <span className="text-black/50">×</span>}
       </div>
     </Link>
   );

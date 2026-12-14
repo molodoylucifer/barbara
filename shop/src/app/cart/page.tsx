@@ -10,8 +10,7 @@ export default function CartPage() {
   if (!items.length) {
     return (
       <div className="p-4 space-y-4 max-w-sm">
-        <p className="text-body">Корзина пуста</p>
-        <Link href="/" className="btn">Вернуться к фото</Link>
+        <Link href="/" aria-label="Назад" className="btn text-[20px]">←</Link>
       </div>
     );
   }

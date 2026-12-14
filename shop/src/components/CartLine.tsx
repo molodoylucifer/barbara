@@ -28,7 +28,7 @@ export function CartLine({ item }: { item: CartItem }) {
               disabled={item.quantity >= item.max}
               onClick={() => setQty(item.productId, item.quantity + 1)}>+</button>
           </div>
-          <button type="button" className="label underline" onClick={() => remove(item.productId)}>Удалить</button>
+          <button type="button" aria-label="Удалить" className="text-[18px] px-2" onClick={() => remove(item.productId)}>✕</button>
         </div>
       </div>
     </div>

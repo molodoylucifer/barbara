@@ -17,8 +17,8 @@ export function AddToCart({ product }: { product: Product }) {
   };
 
   return (
-    <button type="button" className="btn" disabled={stock <= 0} onClick={onBuy}>
-      {stock <= 0 ? "Нет в наличии" : "Купить"}
+    <button type="button" aria-label="Купить" className="btn text-[20px]" disabled={stock <= 0} onClick={onBuy}>
+      {stock <= 0 ? "×" : "→"}
     </button>
   );
 }

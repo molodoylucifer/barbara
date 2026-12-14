@@ -23,7 +23,7 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <h1 className="text-body font-bold">{p.name}</h1>
           <div className="mt-1 text-[20px]">{formatPrice(p.price)}</div>
-          <p className="mt-1 text-body text-black/60">Оверсайз, свободный крой</p>
+          <p className="mt-1 text-body text-black/60">оверсайз</p>
         </div>
         <AddToCart product={p} />
       </aside>

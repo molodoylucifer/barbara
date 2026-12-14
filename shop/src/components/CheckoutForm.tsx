@@ -37,27 +37,26 @@ export function CheckoutForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3 p-3 bg-white">
-      <div className="label">Куда отправить</div>
-      <input className="field" name="name" placeholder="ФИО" required autoComplete="name" />
-      <input className="field" name="phone" type="tel" placeholder="Телефон" required autoComplete="tel" />
-      <input className="field" name="email" type="email" placeholder="Email (для чека)" required autoComplete="email" />
+            <input className="field" name="name" placeholder="Имя" required autoComplete="name" />
+      <input className="field" name="phone" type="tel" placeholder="☎ +7" required autoComplete="tel" />
+      <input className="field" name="email" type="email" placeholder="@" required autoComplete="email" />
 
             <div className="grid grid-cols-2 gap-px bg-black/20 border border-black/20">
-        {([["cdek_pvz", "СДЭК ПВЗ"], ["courier", "Курьер"]] as const).map(([v, l]) => (
+        {([["cdek_pvz", "СДЭК"], ["courier", "Курьер"]] as const).map(([v, l]) => (
           <button key={v} type="button" onClick={() => setDelivery(v)} aria-pressed={delivery === v}
             className={`h-12 font-bold uppercase text-body ${delivery === v ? "bg-black text-white" : "bg-white"}`}>{l}</button>
         ))}
       </div>
       <input className="field" name="city" placeholder="Город" required autoComplete="address-level2" />
       <input className="field" name="address" required autoComplete="street-address"
-        placeholder={delivery === "cdek_pvz" ? "Адрес или код пункта выдачи СДЭК" : "Улица, дом, квартира"} />
+        placeholder={delivery === "cdek_pvz" ? "Адрес / пункт СДЭК" : "Адрес"} />
 
       <div className="flex justify-between pt-3 border-t border-black/20">
-        <span className="label">Итого</span><span className="font-bold">{formatPrice(total)}</span>
+        <span>Σ</span><span className="font-bold">{formatPrice(total)}</span>
       </div>
       {error && <p className="text-body border border-black p-2">{error}</p>}
-      <button className="btn" disabled={busy || items.length === 0}>{busy ? "Переходим к оплате…" : "Оплатить"}</button>
-      <p className="text-micro text-black/50">Оплата картой на защищённой странице ЮKassa. Чек придёт на email.</p>
+      <button aria-label="Оплатить" className="btn" disabled={busy || items.length === 0}>{busy ? "…" : `→ ${formatPrice(total)}`}</button>
+      <p className="text-micro text-black/50 text-center">💳 ЮKassa</p>
     </form>
   );
 }

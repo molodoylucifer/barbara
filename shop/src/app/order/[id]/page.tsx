@@ -15,10 +15,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="p-4 max-w-md space-y-4">
       <p className="text-micro text-black/60">Заказ №{o.number}</p>
-      <h1 className="text-[24px] font-bold">{paid ? "Оплачено" : "Ожидаем оплату"}</h1>
-      <p>{paid ? "Спасибо! Чек придёт на email, мы свяжемся с вами по поводу отправки." : "Если вы уже оплатили, статус обновится через несколько секунд."}</p>
-      <OrderStatusWatcher paid={paid} />
-      <Link href="/" className="btn">В каталог</Link>
+      <h1 className="text-[24px] font-bold">{paid ? "✓" : "…"}</h1>
+            <OrderStatusWatcher paid={paid} />
+      <Link href="/" aria-label="Назад" className="btn text-[20px]">←</Link>
     </div>
   );
 }
