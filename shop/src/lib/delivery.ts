@@ -15,12 +15,14 @@ const num = (v: string | undefined, d: number) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 && v !== undefined && v !== "" ? n : d;
 };
-const BASE = () => process.env.CDEK_API_URL || "https://api.cdek.ru/v2";
+// CDEK_TEST=true — тестовый контур СДЭК (api.edu.cdek.ru). Для боевых ключей оставьте пусто/false.
+export const cdekBase = () => process.env.CDEK_API_URL || (process.env.CDEK_TEST === "true" ? "https://api.edu.cdek.ru/v2" : "https://api.cdek.ru/v2");
+export const cdekEnabled = () => !!(process.env.CDEK_CLIENT_ID && process.env.CDEK_CLIENT_SECRET);
 
 let tokenCache: { value: string; exp: number } | null = null;
-async function cdekToken(): Promise<string> {
+export async function cdekToken(): Promise<string> {
   if (tokenCache && tokenCache.exp > Date.now() + 30_000) return tokenCache.value;
-  const r = await fetch(`${BASE()}/oauth/token`, {
+  const r = await fetch(`${cdekBase()}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -36,12 +38,12 @@ async function cdekToken(): Promise<string> {
   return tokenCache.value;
 }
 
-async function cdekGet(path: string, token: string) {
-  const r = await fetch(`${BASE()}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
+export async function cdekGet(path: string, token: string) {
+  const r = await fetch(`${cdekBase()}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error(`cdek ${path} ${r.status}`);
   return r.json();
 }
-async function cityCode(name: string, token: string): Promise<number> {
+export async function cityCode(name: string, token: string): Promise<number> {
   const j = await cdekGet(`/location/cities?country_codes=RU&size=1&city=${encodeURIComponent(name)}`, token);
   const code = j?.[0]?.code;
   if (!code) throw new Error("city not found");
@@ -52,7 +54,7 @@ async function cdekQuote(method: DeliveryMethod, city: string) {
   const token = await cdekToken();
   const from = process.env.CDEK_FROM_CITY_CODE ? Number(process.env.CDEK_FROM_CITY_CODE) : await cityCode(process.env.CDEK_FROM_CITY || "Москва", token);
   const to = await cityCode(city, token);
-  const r = await fetch(`${BASE()}/calculator/tariff`, {
+  const r = await fetch(`${cdekBase()}/calculator/tariff`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -83,7 +85,7 @@ const addDays = (d: Date, n: number) => { const x = new Date(d); x.setUTCDate(x.
 
 export async function calcDelivery(method: DeliveryMethod, city: string): Promise<DeliveryQuote> {
   let q: { cost: number; daysMin: number; daysMax: number; source: "cdek" | "fixed" } | null = null;
-  if (process.env.CDEK_CLIENT_ID && process.env.CDEK_CLIENT_SECRET && city.trim()) {
+  if (cdekEnabled() && city.trim()) {
     try { q = { ...(await cdekQuote(method, city.trim())), source: "cdek" }; }
     catch (e) { console.error("cdek calc failed, using fixed", e); }
   }

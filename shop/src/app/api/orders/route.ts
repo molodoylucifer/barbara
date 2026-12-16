@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { createPayment, type ReceiptItem } from "@/lib/yookassa";
-import { calcDelivery, isMethod } from "@/lib/delivery";
+import { calcDelivery, isMethod, cdekEnabled } from "@/lib/delivery";
+import { findPvz } from "@/lib/cdek-order";
 import { pickSize, totalStock, type Size } from "@/types";
 
 // Телефон → формат ЮKassa 79XXXXXXXXX
@@ -16,11 +17,22 @@ const s = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, 
 export async function POST(req: Request) {
   const b = await req.json().catch(() => null);
   const name = s(b?.customer?.name), email = s(b?.customer?.email), phone = normalizePhone(s(b?.customer?.phone, 30));
-  const method = b?.delivery?.method, city = s(b?.delivery?.city, 100), address = s(b?.delivery?.address, 300);
+  const method = b?.delivery?.method, city = s(b?.delivery?.city, 100);
+  let address = s(b?.delivery?.address, 300);
+  const pvzCode = s(b?.delivery?.pvzCode, 50);
   const rawItems: any[] = Array.isArray(b?.items) ? b.items : [];
 
+  if (b?.consent !== true) return NextResponse.json({ error: "Нужно согласие на обработку данных и оферту" }, { status: 400 });
   if (!name || !/^\S+@\S+\.\S+$/.test(email) || !phone) return NextResponse.json({ error: "Проверьте ФИО, телефон и email" }, { status: 400 });
-  if (!isMethod(method) || !city || !address) return NextResponse.json({ error: "Укажите доставку, город и адрес" }, { status: 400 });
+  if (!isMethod(method) || !city || (!address && !pvzCode)) return NextResponse.json({ error: "Укажите доставку, город и адрес" }, { status: 400 });
+  // Пункт выдачи СДЭК: код проверяем у СДЭК, адрес берём оттуда же
+  let deliveryPointCode: string | null = null;
+  if (method === "cdek_pvz" && pvzCode && cdekEnabled()) {
+    const pvzAddr = await findPvz(pvzCode, city).catch(() => null);
+    if (!pvzAddr) return NextResponse.json({ error: "Выберите пункт выдачи из списка" }, { status: 400 });
+    deliveryPointCode = pvzCode; address = `${pvzCode}: ${pvzAddr}`;
+  }
+  if (!address) return NextResponse.json({ error: "Укажите адрес" }, { status: 400 });
   if (!rawItems.length || rawItems.length > 20) return NextResponse.json({ error: "Корзина пуста" }, { status: 400 });
 
   // Цены и остатки берём ТОЛЬКО из базы
@@ -50,7 +62,7 @@ export async function POST(req: Request) {
   const { data: order, error } = await supabaseAdmin.from("orders").insert({
     status: "pending", customer_name: name, customer_phone: phone, customer_email: email,
     delivery_method: method, delivery_city: city, delivery_address: address,
-    delivery_cost: deliveryCost, total,
+    delivery_cost: deliveryCost, total, ...(deliveryPointCode ? { delivery_point_code: deliveryPointCode } : {}),
   }).select("id,number").single();
   if (error || !order) { console.error(error); return NextResponse.json({ error: "Не удалось создать заказ" }, { status: 500 }); }
 

@@ -4,7 +4,7 @@ import { formatPrice } from "./format";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const DELIVERY: Record<string, string> = { cdek_pvz: "СДЭК ПВЗ", courier: "Курьер" };
 
-export async function sendOrderMessage(o: any, items: any[]) {
+export async function sendOrderMessage(o: any, items: any[], extra = "") {
   const text = [
     `🧾 <b>Оплачен заказ №${o.number}</b>`,
     "",
@@ -16,6 +16,7 @@ export async function sendOrderMessage(o: any, items: any[]) {
     `📞 ${esc(o.customer_phone)}`,
     `✉️ ${esc(o.customer_email)}`,
     `🚚 ${DELIVERY[o.delivery_method] ?? o.delivery_method}: ${esc(o.delivery_city)}, ${esc(o.delivery_address)}`,
+    ...(extra ? ["", esc(extra)] : []),
   ].join("\n");
 
   const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {

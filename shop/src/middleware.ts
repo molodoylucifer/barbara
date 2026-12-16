@@ -36,6 +36,11 @@ export async function middleware(req: NextRequest) {
   ).toUpperCase();
   if (country === "RU") return NextResponse.next();
 
+  // Админка (защищена паролем) и юридические страницы доступны из любой страны
+  const path = req.nextUrl.pathname;
+  if (path.startsWith("/admin") || path.startsWith("/api/admin") ||
+      ["/privacy", "/offer", "/delivery-returns", "/contacts"].includes(path)) return NextResponse.next();
+
   // не РФ (или страна неизвестна) → заглушка со статусом 403
   return NextResponse.rewrite(new URL("/blocked", req.url), { status: 403 });
 }

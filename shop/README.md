@@ -25,3 +25,11 @@
 - Создать товар в /admin, загрузить фото, отметить «на главную».
 - Оформить заказ → оплата → в Telegram пришло сообщение, в /admin/orders заказ «Новый», остаток уменьшился.
 - Закрыть вкладку оплаты без оплаты → заказ остаётся pending, в Telegram и админке его нет.
+
+## Доставка: срок и стоимость
+Корзина считает доставку по городу. Если заданы `CDEK_CLIENT_ID` и `CDEK_CLIENT_SECRET` — цена и срок берутся из СДЭК (отправка из `CDEK_FROM_CITY`, вес посылки `DELIVERY_WEIGHT_G`). Иначе — запасной режим: `DELIVERY_COST_CDEK_PVZ`/`DELIVERY_COST_COURIER` и `DELIVERY_DAYS_CDEK`/`DELIVERY_DAYS_COURIER`. `DELIVERY_HANDLING_DAYS` — дни на сборку до отправки. При создании заказа цена пересчитывается на сервере.
+
+### СДЭК
+Переменные Vercel: `CDEK_CLIENT_ID` (Account), `CDEK_CLIENT_SECRET` (Secure password), `CDEK_TEST` (`true` — тест `api.edu.cdek.ru`, `false` — боевой), `CDEK_FROM_CITY`, `CDEK_SHIPMENT_POINT` (код вашего пункта отправки), `CDEK_MARKUP`.
+Что делает: считает цену и срок, даёт выбрать пункт выдачи (код проверяется на сервере), после оплаты создаёт накладную (тарифы 136 «склад–склад» и 139 «склад–дверь») и пишет в Telegram номер или ошибку.
+База: один раз выполнить `supabase/migration-cdek.sql` в Supabase SQL Editor.
