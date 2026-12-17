@@ -26,9 +26,19 @@
 - Оформить заказ → оплата → в Telegram пришло сообщение, в /admin/orders заказ «Новый», остаток уменьшился.
 - Закрыть вкладку оплаты без оплаты → заказ остаётся pending, в Telegram и админке его нет.
 
+## Оплата через Робокассу
+Выбор провайдера: `PAYMENT_PROVIDER=robokassa` (или `yookassa`, по умолчанию). Код ЮKassa не затронут, переключение — сменой переменной и редеплоем.
+Переменные Vercel: `ROBOKASSA_LOGIN` (идентификатор магазина), `ROBOKASSA_PASSWORD1`, `ROBOKASSA_PASSWORD2`, `ROBOKASSA_TEST` (`true` — тест, `false` — боевой), `ROBOKASSA_HASH` (`sha256`).
+Личный кабинет Робокассы → Магазины → Технические настройки (метод везде POST):
+- Result URL: `https://<домен>/api/robokassa/result`
+- Success URL: `https://<домен>/robokassa/success`
+- Fail URL: `https://<домен>/robokassa/fail`
+- Алгоритм расчёта хеша: SHA256
+Чек 54-ФЗ уходит в Робокассу вместе с платежом (УСН «доходы», без НДС: `sno=usn_income`, `tax=none`). В кабинете должна быть подключена услуга «Робочеки» / фискализация.
+Тест: в тестовом режиме используйте тестовые пароли из ЛК (они отличаются от боевых). Номер заказа = InvId. Миграция БД не нужна.
+
 ## Доставка: срок и стоимость
 Корзина считает доставку по городу. Если заданы `CDEK_CLIENT_ID` и `CDEK_CLIENT_SECRET` — цена и срок берутся из СДЭК (отправка из `CDEK_FROM_CITY`, вес посылки `DELIVERY_WEIGHT_G`). Иначе — запасной режим: `DELIVERY_COST_CDEK_PVZ`/`DELIVERY_COST_COURIER` и `DELIVERY_DAYS_CDEK`/`DELIVERY_DAYS_COURIER`. `DELIVERY_HANDLING_DAYS` — дни на сборку до отправки. При создании заказа цена пересчитывается на сервере.
-
 
 ### СДЭК
 Переменные Vercel: `CDEK_CLIENT_ID` (Account), `CDEK_CLIENT_SECRET` (Secure password), `CDEK_TEST` (`true` — тест `api.edu.cdek.ru`, `false` — боевой), `CDEK_FROM_CITY`, `CDEK_SHIPMENT_POINT` (код вашего пункта отправки), `CDEK_MARKUP`.

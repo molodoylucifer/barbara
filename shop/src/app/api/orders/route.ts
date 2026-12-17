@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { createPayment, type ReceiptItem } from "@/lib/yookassa";
+import { createRobokassaUrl, robokassaConfigured, rkPaymentKey } from "@/lib/robokassa";
 import { calcDelivery, isMethod, cdekEnabled } from "@/lib/delivery";
 import { findPvz } from "@/lib/cdek-order";
 import { pickSize, totalStock, type Size } from "@/types";
@@ -78,6 +79,14 @@ export async function POST(req: Request) {
   if (deliveryCost > 0) receipt.push({ description: "Доставка", quantity: 1, unitPrice: deliveryCost, service: true });
 
   try {
+    // Провайдер оплаты: PAYMENT_PROVIDER=robokassa | yookassa (по умолчанию yookassa)
+    if (process.env.PAYMENT_PROVIDER === "robokassa") {
+      if (!robokassaConfigured()) throw new Error("Robokassa не настроена (ROBOKASSA_LOGIN/PASSWORD1/PASSWORD2)");
+      // InvId = номер заказа; ключ платежа храним в том же поле, что и id платежа ЮKassa (миграция не нужна)
+      await supabaseAdmin.from("orders").update({ yookassa_payment_id: rkPaymentKey(order.number) }).eq("id", order.id);
+      const url = createRobokassaUrl({ invId: order.number, amount: total, description: `Заказ №${order.number}`, email, items: receipt });
+      return NextResponse.json({ confirmation_url: url, order_id: order.id });
+    }
     const payment = await createPayment({
       orderId: order.id, orderNumber: order.number, amount: total,
       returnUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/order/${order.id}`,

@@ -46,6 +46,6 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Исключены: webhook ЮKassa, /_next, favicon и любые статические файлы (с расширением)
-  matcher: ["/((?!api/yookassa/webhook|_next/|favicon.ico|.*\\..*).*)"],
+  // Исключены: webhook ЮKassa, Result/Success/Fail Робокассы, /_next, favicon и любые статические файлы (с расширением)
+  matcher: ["/((?!api/yookassa/webhook|api/robokassa/|robokassa/|_next/|favicon.ico|.*\\..*).*)"],
 };
